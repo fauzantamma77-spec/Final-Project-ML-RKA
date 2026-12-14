@@ -1,0 +1,19 @@
+# Data dan referensi berlisensi disimpan lokal.
+/data/*
+!/data/README.md
+*.parquet
+/paper/references/
+
+# Artefak eksperimen lokal.
+/results/reproduced/
+catboost_info/
+
+# Lingkungan dan state editor.
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.pytest_cache/
+.omp/
+.env
+.env.*
+.DS_Store

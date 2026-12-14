@@ -1,0 +1,15 @@
+model,parameter,value,ap_macro,selected
+LGBM,num_leaves,15,0.9110384733772058,True
+LGBM,num_leaves,31,0.8776842857238609,False
+RF,max_features,sqrt,0.857761568800095,True
+RF,max_features,0.75,0.7314926454806411,False
+LogReg,C,0.1,0.42118771157705504,False
+LogReg,C,1.0,0.45015322522814233,True
+DT,min_samples_leaf,1,0.4829261040917203,False
+DT,min_samples_leaf,5,0.5988709708889054,True
+KNN,n_neighbors,5,0.5643298874239427,False
+KNN,n_neighbors,15,0.6268737131124706,True
+XGBoost,max_depth,4,0.9046659668214025,False
+XGBoost,max_depth,6,0.9153274405987122,True
+CatBoost,depth,4,0.8875949358384151,True
+CatBoost,depth,6,0.8841307498298612,False
