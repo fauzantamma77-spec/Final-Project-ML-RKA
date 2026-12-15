@@ -1,92 +1,107 @@
-# Final Project ML RKA — NCC-1 Botnet Classification
+# Final Project ML RKA — Deteksi Botnet pada NCC-1
 
-Reproduksi eksperimen **Class-Aware Stratified Undersampling (CUS) dan stacking**
-untuk klasifikasi trafik *background*, *botnet*, dan *normal* pada dataset NCC-1.
-Tujuh model tunggal dan 120 kombinasi stacking dibandingkan sebelum evaluasi
-akhir pada holdout test.
+![Python 3.12.16](https://img.shields.io/badge/Python-3.12.16-3776AB?logo=python)
+![Jupyter Notebook](https://img.shields.io/badge/Jupyter-Notebook-F37626?logo=jupyter)
+![scikit-learn](https://img.shields.io/badge/ML-scikit--learn-F7931E?logo=scikitlearn)
+[![Dataset NCC-1 v1](https://img.shields.io/badge/Dataset-NCC--1%20v1-236B8E)](https://doi.org/10.17632/4vftxh97m8.1)
 
-## Isi repositori
+Studi klasifikasi trafik **Background**, **Botnet**, dan **Normal**. Eksperimen menilai pengaruh balancing, tuning, dan ensemble tanpa menyeimbangkan data uji. Selain macro-F1, kami melaporkan precision, recall, F1, dan alarm palsu kelas Botnet agar performa kelas minoritas tidak tertutup oleh akurasi keseluruhan.
 
-| Lokasi | Isi |
-|---|---|
-| [`notebooks/01_eksperimen_stacking.ipynb`](notebooks/01_eksperimen_stacking.ipynb) | Fitur, sampling, tuning, seleksi stack, test, dan `classification_report` scikit-learn |
-| [`notebooks/02_analisis_hasil.ipynb`](notebooks/02_analisis_hasil.ipynb) | Ringkasan dan delapan visualisasi, tanpa training ulang |
-| [`data/`](data/) | Cara menyiapkan parquet yang sama dengan eksperimen |
-| [`paper/`](paper/) | Referensi dan diagram alur penelitian |
-| [`results/stacking/`](results/stacking/) | CSV hasil acuan untuk audit dan perbandingan |
-| [`tests/`](tests/) | Pemeriksaan sampling dan alur notebook pada data sintetis |
-| [`mlops/`](mlops/), [`web/`](web/) | Direktori untuk pengembangan mendatang; belum ada implementasi |
+[Notebook](#peta-notebook) · [Reproduksi](#cara-mereproduksi) · [Hasil acuan](#hasil-acuan) · [Referensi](#referensi)
 
-## Reproduksi
+## Anggota — Kelompok 8
 
-**Lokal:** instal [uv](https://docs.astral.sh/uv/), siapkan data sesuai
-[`data/README.md`](data/README.md), lalu dari root repo:
+| No. | Nama |
+|:---:|---|
+| 1 | Pranaja Adyatma B. |
+| 2 | M. Dzaky Haidar |
+| 3 | M. Fasya Atthaya R. |
+| 4 | Jonathan Joyo W. |
+| 5 | Fauzan Tamma Harish Kunfaza |
+
+## Peta notebook
+
+Setiap notebook mandiri: pilih eksperimen yang ingin diulang. Tidak perlu menjalankan notebook lain terlebih dahulu.
+
+| Notebook | Eksperimen | Data | Hasil di `results/reproduced/` |
+|---|---|---|---|
+| [Baseline](notebooks/scenario_baseline.ipynb) | 7 classifier, 10 fitur, tanpa balancing | Skenario 3 | `baseline/` |
+| [Balancing SMOTE](notebooks/scenario_balancing_smote.ipynb) | SMOTE pada train, lalu latih 7 classifier | Skenario 3 | `balancing_smote/`, `hasil_grafik_smote.zip` |
+| [Balancing RUS](notebooks/scenario_balancing_rus.ipynb) | Random undersampling pada train, lalu latih 7 classifier | Skenario 3 | `balancing_rus/` |
+| [Tuning RUS](notebooks/scenario_hyperparameter_tuning_rus.ipynb) | Optuna + CV stratified 3-fold; RUS di fold latih | Skenario 3 | `tuning_rus/` |
+| [Soft voting](notebooks/scenario_ensemble.ipynb) | Rata-rata probabilitas RF-SMOTE dan RF-RUS | Skenario 3 | `ensemble/` |
+| [CUS + Stacking](notebooks/scenario_stacking.ipynb) | 7 model dasar, 120 kombinasi, Logistic Regression pada prediksi OOF | Skenario 3 | `ranking_validation.csv`, `tuning.csv`, `test_metrics.csv`, confusion matrix, dan `grafik_ppt.zip` |
+| [RF + Hard-Negative Mining](notebooks/scenario_rf-hardneg.ipynb) | Model utama: 22 fitur, kuota Background 25× Normal, 50% hard negatives | Semua 13 skenario | `rf_hardneg/`: CSV metrik dan feature importance PNG/SVG |
+| [Studi ablasi](notebooks/scenario_hardneg_ablation.ipynb) | 52 varian × 3 seed: fitur, kuota, dan mining | Skenario 3 secara default; 13 opsional | `ablasi_skenario3_scaled/` secara default |
+
+**Arsip dan eksperimen tambahan.** Versi dari `main` disimpan terpisah: [baseline terjemahan](notebooks/archive/scenario_baseline_id.ipynb), [hard-negative v2](notebooks/archive/scenario_hardneg_v2.ipynb), [hard-negative v3](notebooks/archive/scenario_hardneg_v3.ipynb), dan [pencarian rasio hard-negative 70:30](notebooks/archive/scenario_hardneg_ratio_search_70_30.ipynb). Notebook arsip mempertahankan setup aslinya dan bukan bagian dari panduan reproduksi notebook utama di bawah.
+
+Struktur repo: [`data/`](data/) untuk panduan input, [`notebooks/`](notebooks/) untuk eksperimen, [`results/stacking/`](results/stacking/) untuk snapshot hasil stacking, [`paper/`](paper/) untuk diagram dan tabel ablasi, dan [`tests/`](tests/) untuk pemeriksaan pipeline stacking. Data mentah dan hasil regenerasi tidak ikut di-push.
+
+## Cara mereproduksi
+
+### 1. Ambil repo dan siapkan data
+
+```bash
+git clone https://github.com/fauzantamma77-spec/Final-Project-ML-RKA.git
+cd Final-Project-ML-RKA
+```
+
+- **Skenario 3:** simpan parquet acuan sebagai `data/dataset_result.parquet` (2.905.611 baris). Ikuti [panduan data dan cek SHA-256](data/README.md) sebelum menjalankan notebook. Stacking juga memeriksa hash secara otomatis.
+- **Model utama, 13 skenario:** unduh arsip [NCC-1 versi 1](https://doi.org/10.17632/4vftxh97m8.1). Ekstrak ke `data/ncc_data/` dengan struktur folder asli sehingga terdapat tepat 13 berkas `dataset_result.binetflow`. Parquet skenario 3 saja tidak cukup untuk mereproduksi hasil ini.
+
+### 2. Jalankan di Jupyter lokal
+
+Gunakan Python **3.12.16** dan [uv](https://docs.astral.sh/uv/getting-started/installation/). Jalankan dari root repo:
+
+```bash
+# Hanya diperlukan untuk notebook SMOTE dan soft voting.
+uv run --no-project --python 3.12.16 --with-requirements requirements.txt \
+  python -m nltk.downloader stopwords wordnet
+
+uv run --no-project --python 3.12.16 --with-requirements requirements.txt \
+  --with jupyterlab==4.7.0 jupyter lab
+```
+
+Buka notebook dari folder `notebooks/`, pilih kernel Python 3, lalu **Restart Kernel and Run All Cells**. Cek bahwa hasil keluar di folder pada tabel. Gunakan CPU; khususnya SMOTE memperbesar data latih, prediksi KNN baseline/SMOTE bisa lama, dan RF 13 skenario membutuhkan RAM serta ruang disk yang memadai.
+
+### 3. Alternatif: Google Colab
+
+1. Pilih runtime **CPU dengan Python 3.12**. Buka notebook dari tab GitHub Colab. Di sel sementara, klon repo dengan `!git clone https://github.com/fauzantamma77-spec/Final-Project-ML-RKA.git`.
+2. Jalankan `%pip install -r /content/Final-Project-ML-RKA/requirements.txt` **sebelum** mengimpor NumPy, pandas, atau classifier. Setelah instalasi, **restart sesi** tanpa menghapus file runtime. Jika muncul error impor NumPy seperti `_center`, restart sesi setelah instalasi, bukan sekadar menjalankan ulang sel impor.
+3. Unggah atau salin data yang dibutuhkan ke `/content/Final-Project-ML-RKA/data/` dengan nama dan struktur di atas. Untuk SMOTE atau soft voting, jalankan `!python -m nltk.downloader stopwords wordnet`.
+4. Jalankan `%cd /content/Final-Project-ML-RKA` di sel sementara, lalu jalankan **sel eksperimen** dari atas tanpa mengulang instalasi. Unduh `results/reproduced/` sebelum sesi direset. Jika RAM Colab tidak cukup untuk 13 skenario, gunakan mesin lokal dengan RAM lebih besar.
+
+### 4. Gunakan konfigurasi acuan dan cocokkan hasil
+
+- **Tuning RUS:** pertahankan `QUICK_TEST = False` dan `TIMEOUT = None`. Untuk run dari nol, mulai tanpa database di `results/reproduced/tuning_rus/` (pindahkan folder hasil lama bila ingin menyimpannya). `RESUME = True` melanjutkan study, bukan mengulang urutan trial run bersih. `QUICK_TEST = True` hanya untuk memeriksa alur, dengan dua trial per model.
+- **Stacking:** pertahankan seed 42. Split awal 70:30; bagian train dipisah untuk tuning, OOF, dan validasi kombinasi. CUS menjaga semua botnet dan mengambil sampel kelas lain secara proporsional per protokol **hanya dari subset latih**. Logistic Regression belajar dari probabilitas OOF. Cek 127 baris kandidat (7 tunggal + 120 stack) terhadap [ranking validasi acuan](results/stacking/ranking_validation.csv); cek pemenang pada [`test_metrics.csv`](results/stacking/test_metrics.csv) dan `confusion_*.csv`. Pemilihan berdasarkan macro-F1 validasi, bukan test.
+- **RF hard-negative:** pertahankan `RUN_VALIDATION_SEARCH = False`, `FINAL_BG_RATIO = 25`, `FINAL_HARD_FRAC = 0.50`, seed 42, dan split stratified **70/15/15**. Proxy LightGBM memberi skor P(Normal) pada kandidat Background dari train. Isi separuh kuota dengan skor tertinggi dan separuh sisanya secara acak; simpan semua Botnet dan Normal. Angka **30×** di catatan historis memakai split **70:30**, bukan konfigurasi acuan saat ini.
+- **Ablasi:** untuk mereproduksi [snapshot tabel](paper/ablation_results.csv), gunakan `ALL_SCENARIOS = False` dan `ORIGINAL_BUDGET = False`. Bandingkan `tabel_ablasi.csv` yang dihasilkan, bukan skor model 13 skenario. Petunjuk merender tabel tiga garis ada di [`paper/README.md`](paper/README.md).
+
+Tes cepat tanpa dataset asli:
 
 ```bash
 uv run --no-project --python 3.12.16 --with-requirements requirements.txt \
-  --with jupyterlab jupyter lab
+  python -m unittest discover -s tests -p 'test_stacking.py'
 ```
 
-Jalankan notebook **01** dari atas. Hasil baru disimpan ke `results/reproduced/`
-tanpa menimpa CSV acuan. Notebook **02** bisa langsung dibuka untuk melihat
-analisis hasil acuan, atau arahkan `RESULTS` ke folder hasil baru.
+Tes ini menggunakan parquet sintetis untuk memeriksa fitur, CUS, ranking kandidat, dan confusion matrix; bukan untuk mereproduksi skor penelitian.
 
-**Colab:** buka notebook dari tab GitHub di Google Colab. Gunakan runtime CPU
-Python 3.12, unggah `requirements.txt` dan parquet ke `/content/`, lalu ikuti
-langkah instalasi dan restart kernel di notebook **01**. Untuk notebook **02**
-di sesi berbeda, salin juga folder CSV hasilnya.
+## Hasil acuan
 
-Tes ringan tanpa parquet asli:
+| Protokol | Model | Macro-F1 | Precision Botnet | Recall Botnet | F1 Botnet |
+|---|---|---:|---:|---:|---:|
+| NCC-1 skenario 3, test 30% | Random Forest + CUS | 89,13% | 67,95% | 100,00% | 80,92% |
+| NCC-1 skenario 3, test 30% | Stack RF + LogReg + XGBoost + CatBoost | 90,55% | 70,75% | 100,00% | 82,87% |
+| NCC-1 13 skenario, test 15% | Random Forest + Hard-Negative Mining | 94,74% | 98,75% | 99,65% | 99,20% |
 
-```bash
-uv run --no-project --python 3.12.16 --with-requirements requirements.txt \
-  python -m unittest discover -s tests
-```
+Pada split CUS yang sama, stacking menurunkan alarm palsu dari **283 ke 248** dan tetap mendeteksi **600/600** botnet. Pada holdout 13 skenario, RF + Hard-Negative Mining mendeteksi **63.977 dari 64.200** botnet, dengan **810** alarm palsu. Kelas Normal masih lebih sulit: recall **82,28%**, dengan banyak flow Normal diprediksi sebagai Background.
 
-## Protokol
-
-- **Fitur:** `Dur`, `TotPkts`, `TotBytes`, `SrcBytes`, `DstBytes`, `BytesPerPkt`,
-  `SrcByteRatio`, `Proto`, `Dir`, `State`. Waktu, IP, port, dan ToS tidak
-  dipakai. Urutan kelas: `background`, `botnet`, `normal`.
-- **Split:** stratified 70:30. Dari bagian train, 20% untuk validasi
-  kombinasi, 20% untuk tuning tujuh model, dan 60% untuk prediksi OOF
-  tiga fold. Data tuning masuk ke training model dasar tiap fold, bukan
-  ke baris prediksi OOF. Dua konfigurasi per model dibandingkan dengan
-  macro Average Precision pada bagian holdout tuning.
-- **CUS:** simpan semua botnet; batasi background dan normal maksimum
-  3× dan 2× jumlah botnet pada setiap subset training. Alokasi protokol
-  per kelas proporsional (sisa kuota ke pecahan terbesar), lalu sampel
-  tanpa pengembalian. `StandardScaler` dan one-hot encoder hanya di-fit
-  pada training hasil sampling.
-- **Stacking:** meta-model Logistic Regression belajar dari probabilitas
-  OOF. Sampel untuk fit meta-model dibatasi 5.000 baris per kelas per
-  fold dengan bobot invers sampling. Tujuh model tunggal mendapat
-  kalibrasi yang sama agar adil. Semua 120 kombinasi berukuran 2–7
-  dinilai pada validasi utuh: macro-F1 tertinggi, lalu F1 botnet, lalu
-  jumlah model paling sedikit.
-- **Test:** model tunggal dan stack terbaik dipilih sebelum melihat
-  skor test. Model dasar keduanya dilatih ulang pada bagian train
-  70%; meta-model ditambah prediksi validasi yang dihasilkan sebelum
-  refit tersebut. Test mempertahankan distribusi kelas asli.
-
-`ranking_validation.csv` memuat semua 127 kandidat. `tuning.csv` memuat
-skor konfigurasi model dasar. `test_metrics.csv` dan `confusion_*.csv`
-melaporkan hasil akhir kedua pemenang.
-
-| Model | Macro-F1 test | Precision botnet | Recall botnet | F1 botnet |
-|---|---:|---:|---:|---:|
-| Random Forest | 89,13% | 67,95% | 100% | 80,92% |
-| RF + LogReg + XGBoost + CatBoost | 90,55% | 70,75% | 100% | 82,87% |
-
-Keduanya mendeteksi 600 dari 600 botnet; stack menurunkan alarm palsu dari
-283 menjadi 248. Model dipilih berdasarkan validasi, bukan angka test.
-
-Split berbasis baris mengikuti diagram. Flow identik atau mirip dapat
-muncul di kedua sisi sehingga skor bukan estimasi untuk skenario atau
-periode baru.
+**Batas perbandingan:** angka stacking dan hard-negative berasal dari cakupan data serta split yang berbeda; jangan gunakan selisihnya sebagai efek metode. Split dilakukan per baris, bukan per skenario atau waktu. RUS historis melakukan ordinal encoding sebelum split, dan model hard-negative utama membentuk kosakata `State` dari seluruh skenario. Hasil ini mengukur holdout per baris, bukan generalisasi ke skenario yang belum pernah dilihat. Durasi dan detail numerik dapat berbeda antar mesin atau versi runtime.
 
 ## Referensi
 
-[ZLPBotDetect: Enhanced BotNet Classification Using SMOTE and LightGBM](https://doi.org/10.1109/IDAP68205.2025.11222184)
-(IDAP 2025) menggunakan SMOTE dan empat fitur numerik. Angka dari paper bukan
-pembanding langsung karena fitur, sampling, dan protokol pemilihan berbeda.
+- Putra dkk., [*ZLPBotDetect: Enhanced BotNet Classification Using SMOTE and LightGBM*](https://doi.org/10.1109/IDAP68205.2025.11222184), IDAP 2025.
+- [*NCC-1 Botnet Group Activity Dataset*, versi 1](https://doi.org/10.17632/4vftxh97m8.1), Mendeley Data.
+- [Diagram alur dan materi penulisan](paper/README.md).

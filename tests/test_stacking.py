@@ -8,13 +8,13 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-NOTEBOOK = Path(__file__).resolve().parents[1] / 'notebooks/01_eksperimen_stacking.ipynb'
+NOTEBOOK = Path(__file__).resolve().parents[1] / 'notebooks/scenario_stacking.ipynb'
 namespace = {}
 for cell in json.loads(NOTEBOOK.read_text(encoding='utf-8'))['cells']:
     if 'definitions' in cell['metadata'].get('tags', []):
         exec(compile(''.join(cell['source']), f'{NOTEBOOK.name}:{cell["id"]}', 'exec'), namespace)
-CLASSES, FEATURES, load_flows, model_grid, run, undersample = (
-    namespace[name] for name in ('CLASSES', 'FEATURES', 'load_flows', 'model_grid', 'run', 'undersample')
+CLASSES, FEATURES, load_flows, model_grid, run_stacking, split, undersample = (
+    namespace[name] for name in ('CLASSES', 'FEATURES', 'load_flows', 'model_grid', 'run_stacking', 'split', 'undersample')
 )
 
 
@@ -53,7 +53,8 @@ class StackingTest(unittest.TestCase):
             self.assertEqual(x.loc[1, ['DstBytes', 'BytesPerPkt', 'SrcByteRatio']].tolist(), [80, 30, 1 / 3])
             self.assertEqual(x.loc[0, ['BytesPerPkt', 'SrcByteRatio', 'State']].tolist(), [0, 0, '__missing__'])
             np.testing.assert_array_equal(labels, y)
-            run(path, root / 'result', jobs=1)
+            train, test = split(np.arange(len(y)), labels, 0.3)
+            run_stacking(x, labels, train, test, root / 'result', jobs=1)
             ranking = pd.read_csv(root / 'result/ranking_validation.csv')
             results = pd.read_csv(root / 'result/test_metrics.csv')
             expected = {
