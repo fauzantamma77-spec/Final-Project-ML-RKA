@@ -7,17 +7,19 @@
 
 Studi klasifikasi trafik **Background**, **Botnet**, dan **Normal**. Eksperimen menilai pengaruh balancing, tuning, dan ensemble tanpa menyeimbangkan data uji. Selain macro-F1, kami melaporkan precision, recall, F1, dan alarm palsu kelas Botnet agar performa kelas minoritas tidak tertutup oleh akurasi keseluruhan.
 
+**Model final yang dipilih:** [Soft Voting RF-SMOTE + RF-RUS](notebooks/scenario_ensemble.ipynb). Kedua Random Forest menyumbang bobot sama (50:50); prediksi diambil dari kelas dengan rata-rata probabilitas tertinggi.
+
 [Notebook](#peta-notebook) · [Reproduksi](#cara-mereproduksi) · [Hasil acuan](#hasil-acuan) · [Referensi](#referensi)
 
 ## Anggota — Kelompok 8
 
-| No. | Nama |
-|:---:|---|
-| 1 | Pranaja Adyatma B. |
-| 2 | M. Dzaky Haidar |
-| 3 | M. Fasya Atthaya R. |
-| 4 | Jonathan Joyo W. |
-| 5 | Fauzan Tamma Harish Kunfaza |
+| No. | Nama | NRP |
+|:---:|---|---|
+| 1 | Pranaja Adyatma B. | 5054251009 |
+| 2 | M. Dzaky Haidar | 5054251039 |
+| 3 | M. Fasya Atthaya R. | 5054251006 |
+| 4 | Jonathan Joyo W. | 5054251026 |
+| 5 | Fauzan Tamma Harish Kunfaza | 5054251035 |
 
 ## Peta notebook
 
@@ -25,13 +27,13 @@ Setiap notebook mandiri: pilih eksperimen yang ingin diulang. Tidak perlu menjal
 
 | Notebook | Eksperimen | Data | Hasil di `results/reproduced/` |
 |---|---|---|---|
+| [Soft Voting — model final](notebooks/scenario_ensemble.ipynb) | 10 fitur; rata-rata probabilitas RF-SMOTE dan RF-RUS | Skenario 3 | `ensemble/results.csv` dan grafik |
 | [Baseline](notebooks/scenario_baseline.ipynb) | 7 classifier, 10 fitur, tanpa balancing | Skenario 3 | `baseline/` |
 | [Balancing SMOTE](notebooks/scenario_balancing_smote.ipynb) | SMOTE pada train, lalu latih 7 classifier | Skenario 3 | `balancing_smote/`, `hasil_grafik_smote.zip` |
 | [Balancing RUS](notebooks/scenario_balancing_rus.ipynb) | Random undersampling pada train, lalu latih 7 classifier | Skenario 3 | `balancing_rus/` |
 | [Tuning RUS](notebooks/scenario_hyperparameter_tuning_rus.ipynb) | Optuna + CV stratified 3-fold; RUS di fold latih | Skenario 3 | `tuning_rus/` |
-| [Soft voting](notebooks/scenario_ensemble.ipynb) | Rata-rata probabilitas RF-SMOTE dan RF-RUS | Skenario 3 | `ensemble/` |
 | [CUS + Stacking](notebooks/scenario_stacking.ipynb) | 7 model dasar, 120 kombinasi, Logistic Regression pada prediksi OOF | Skenario 3 | `ranking_validation.csv`, `tuning.csv`, `test_metrics.csv`, confusion matrix, dan `grafik_ppt.zip` |
-| [RF + Hard-Negative Mining](notebooks/scenario_rf-hardneg.ipynb) | Model utama: 22 fitur, kuota Background 25× Normal, 50% hard negatives | Semua 13 skenario | `rf_hardneg/`: CSV metrik dan feature importance PNG/SVG |
+| [RF + Hard-Negative Mining](notebooks/scenario_rf-hardneg.ipynb) | Eksperimen tambahan: 22 fitur, kuota Background 25× Normal, 50% hard negatives | Semua 13 skenario | `rf_hardneg/`: CSV metrik dan feature importance PNG/SVG |
 | [Studi ablasi](notebooks/scenario_hardneg_ablation.ipynb) | 52 varian × 3 seed: fitur, kuota, dan mining | Skenario 3 secara default; 13 opsional | `ablasi_skenario3_scaled/` secara default |
 
 **Arsip dan eksperimen tambahan.** Versi dari `main` disimpan terpisah: [baseline terjemahan](notebooks/archive/scenario_baseline_id.ipynb), [hard-negative v2](notebooks/archive/scenario_hardneg_v2.ipynb), [hard-negative v3](notebooks/archive/scenario_hardneg_v3.ipynb), dan [pencarian rasio hard-negative 70:30](notebooks/archive/scenario_hardneg_ratio_search_70_30.ipynb). Notebook arsip mempertahankan setup aslinya dan bukan bagian dari panduan reproduksi notebook utama di bawah.
@@ -47,8 +49,8 @@ git clone https://github.com/fauzantamma77-spec/Final-Project-ML-RKA.git
 cd Final-Project-ML-RKA
 ```
 
-- **Skenario 3:** simpan parquet acuan sebagai `data/dataset_result.parquet` (2.905.611 baris). Ikuti [panduan data dan cek SHA-256](data/README.md) sebelum menjalankan notebook. Stacking juga memeriksa hash secara otomatis.
-- **Model utama, 13 skenario:** unduh arsip [NCC-1 versi 1](https://doi.org/10.17632/4vftxh97m8.1). Ekstrak ke `data/ncc_data/` dengan struktur folder asli sehingga terdapat tepat 13 berkas `dataset_result.binetflow`. Parquet skenario 3 saja tidak cukup untuk mereproduksi hasil ini.
+- **Model final dan eksperimen skenario 3:** simpan parquet acuan sebagai `data/dataset_result.parquet` (2.905.611 baris). Ikuti [panduan data dan cek SHA-256](data/README.md). Stacking juga memeriksa hash secara otomatis.
+- **Eksperimen hard-negative 13 skenario:** unduh arsip [NCC-1 versi 1](https://doi.org/10.17632/4vftxh97m8.1). Ekstrak ke `data/ncc_data/` dengan struktur folder asli sehingga terdapat tepat 13 berkas `dataset_result.binetflow`. Arsip ini tidak diperlukan untuk soft voting.
 
 ### 2. Jalankan di Jupyter lokal
 
@@ -74,6 +76,7 @@ Buka notebook dari folder `notebooks/`, pilih kernel Python 3, lalu **Restart Ke
 
 ### 4. Gunakan konfigurasi acuan dan cocokkan hasil
 
+- **Soft voting (model final):** jalankan `scenario_ensemble.ipynb` dengan seed 42 dan split stratified **70:30**. SMOTE dan RUS hanya diterapkan pada train untuk membuat dua set latih. Cek baris `Voting (SMOTE-RF + RUS-RF)` di `results/reproduced/ensemble/results.csv`; test mempertahankan distribusi kelas asli.
 - **Tuning RUS:** pertahankan `QUICK_TEST = False` dan `TIMEOUT = None`. Untuk run dari nol, mulai tanpa database di `results/reproduced/tuning_rus/` (pindahkan folder hasil lama bila ingin menyimpannya). `RESUME = True` melanjutkan study, bukan mengulang urutan trial run bersih. `QUICK_TEST = True` hanya untuk memeriksa alur, dengan dua trial per model.
 - **Stacking:** pertahankan seed 42. Split awal 70:30; bagian train dipisah untuk tuning, OOF, dan validasi kombinasi. CUS menjaga semua botnet dan mengambil sampel kelas lain secara proporsional per protokol **hanya dari subset latih**. Logistic Regression belajar dari probabilitas OOF. Cek 127 baris kandidat (7 tunggal + 120 stack) terhadap [ranking validasi acuan](results/stacking/ranking_validation.csv); cek pemenang pada [`test_metrics.csv`](results/stacking/test_metrics.csv) dan `confusion_*.csv`. Pemilihan berdasarkan macro-F1 validasi, bukan test.
 - **RF hard-negative:** pertahankan `RUN_VALIDATION_SEARCH = False`, `FINAL_BG_RATIO = 25`, `FINAL_HARD_FRAC = 0.50`, seed 42, dan split stratified **70/15/15**. Proxy LightGBM memberi skor P(Normal) pada kandidat Background dari train. Isi separuh kuota dengan skor tertinggi dan separuh sisanya secara acak; simpan semua Botnet dan Normal. Angka **30×** di catatan historis memakai split **70:30**, bukan konfigurasi acuan saat ini.
@@ -92,9 +95,13 @@ Tes ini menggunakan parquet sintetis untuk memeriksa fitur, CUS, ranking kandida
 
 | Protokol | Model | Macro-F1 | Precision Botnet | Recall Botnet | F1 Botnet |
 |---|---|---:|---:|---:|---:|
+| NCC-1 skenario 3, test 30% | **Soft Voting RF-SMOTE + RF-RUS (model final)** | 91,06% | 82,76% | 100,00% | 90,57% |
+| NCC-1 skenario 3, test 30% | RF-SMOTE (pembanding pada notebook soft voting) | 91,46% | 90,23% | 100,00% | 94,86% |
 | NCC-1 skenario 3, test 30% | Random Forest + CUS | 89,13% | 67,95% | 100,00% | 80,92% |
 | NCC-1 skenario 3, test 30% | Stack RF + LogReg + XGBoost + CatBoost | 90,55% | 70,75% | 100,00% | 82,87% |
 | NCC-1 13 skenario, test 15% | Random Forest + Hard-Negative Mining | 94,74% | 98,75% | 99,65% | 99,20% |
+
+Pada uji yang sama di notebook ensemble, **soft voting** meningkatkan akurasi dari **98,90% ke 99,09%** dan F1 Normal dari **80,10% ke 83,08%** dibanding RF-SMOTE. Recall Botnet tetap **100%**, tetapi RF-SMOTE unggul pada macro-F1 dan F1 Botnet. Soft voting adalah model final yang dilaporkan, bukan pemenang pada semua metrik.
 
 Pada split CUS yang sama, stacking menurunkan alarm palsu dari **283 ke 248** dan tetap mendeteksi **600/600** botnet. Pada holdout 13 skenario, RF + Hard-Negative Mining mendeteksi **63.977 dari 64.200** botnet, dengan **810** alarm palsu. Kelas Normal masih lebih sulit: recall **82,28%**, dengan banyak flow Normal diprediksi sebagai Background.
 

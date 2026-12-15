@@ -26,6 +26,6 @@ Unduh `NCC_Bot_Group_Activity_Dataset_All.rar` dari [NCC-1, Mendeley Data versi 
 find data/ncc_data -type f -name dataset_result.binetflow | wc -l
 ```
 
-Hasilnya harus `13`. Notebook model utama membaca berkas tersebut secara rekursif dalam urutan path, dengan acuan **15.506.345** flow. Jangan mencampur salinan atau urutan skenario yang berbeda: split berbasis posisi baris. Untuk studi ablasi dengan `ALL_SCENARIOS = True`, gunakan input yang sama.
+Hasilnya harus `13`. Notebook RF + Hard-Negative Mining membaca berkas tersebut secara rekursif dalam urutan path, dengan acuan **15.506.345** flow. Jangan mencampur salinan atau urutan skenario yang berbeda: split berbasis posisi baris. Untuk studi ablasi dengan `ALL_SCENARIOS = True`, gunakan input yang sama. Model final soft voting memakai parquet skenario 3 dan tidak memerlukan arsip ini.
 
 Untuk hanya membaca hasil acuan atau merender tabel ablasi dari snapshot, dataset tidak diperlukan.
