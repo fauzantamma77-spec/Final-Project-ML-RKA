@@ -15,10 +15,10 @@ Studi klasifikasi trafik **Background**, **Botnet**, dan **Normal**. Eksperimen 
 
 | No. | Nama | NRP |
 |:---:|---|---|
-| 1 | Pranaja Adyatma B. | 5054251009 |
-| 2 | M. Dzaky Haidar | 5054251039 |
-| 3 | M. Fasya Atthaya R. | 5054251006 |
-| 4 | Jonathan Joyo W. | 5054251026 |
+| 1 | Pranaja Adyatma Budiman | 5054251009 |
+| 2 | Muhammad Dzaky Haidar | 5054251039 |
+| 3 | Muhammad Fasya Atthaya Rosyada | 5054251006 |
+| 4 | Jonathan Joyo Wibowo | 5054251026 |
 | 5 | Fauzan Tamma Harish Kunfaza | 5054251035 |
 
 ## Peta notebook
